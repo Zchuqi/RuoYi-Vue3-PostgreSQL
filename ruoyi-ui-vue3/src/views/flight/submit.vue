@@ -1,0 +1,95 @@
+<template>
+  <div class="app-container">
+    <el-card>
+      <template #header>
+        <span>飞行申请提交</span>
+      </template>
+
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
+        <el-form-item label="任务名称" prop="taskInfoId">
+          <el-input v-model="form.taskInfoId" placeholder="先暂用任务ID，占位"></el-input>
+          <!-- 之后可以改成从主系统任务列表下拉选择 -->
+        </el-form-item>
+
+        <el-form-item label="申请理由" prop="applyReason">
+          <el-input
+            v-model="form.applyReason"
+            type="textarea"
+            :rows="4"
+            placeholder="请输入本次飞行的目的、区域、注意事项等"
+          />
+        </el-form-item>
+
+        <el-form-item label="计划时间" prop="planStartTime">
+          <el-date-picker
+            v-model="form.planStartTime"
+            type="datetime"
+            placeholder="请选择计划开始时间"
+            value-format="YYYY-MM-DD HH:mm:ss"
+          />
+        </el-form-item>
+
+        <el-form-item label="预计时长" prop="planDuration">
+          <el-input-number v-model="form.planDuration" :min="1" :max="600" /> 分钟
+        </el-form-item>
+
+        <el-form-item>
+          <el-button type="primary" @click="onSubmit" :loading="submitting">提交申请</el-button>
+          <el-button @click="onReset">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </el-card>
+  </div>
+</template>
+
+<script setup name="FlightSubmit">
+import { ref, reactive, getCurrentInstance } from 'vue'
+import { useRouter } from 'vue-router'
+import { submitApplication } from '@/api/flight/application'
+
+const router = useRouter()
+const { proxy } = getCurrentInstance()
+const formRef = ref()
+const submitting = ref(false)
+
+const form = reactive({
+  taskInfoId: '',
+  applyReason: '',
+  planStartTime: '',
+  planDuration: 30
+})
+
+const rules = {
+  taskInfoId: [{ required: true, message: '请选择任务', trigger: 'blur' }],
+  applyReason: [{ required: true, message: '请填写申请理由', trigger: 'blur' }],
+  planStartTime: [{ required: true, message: '请选择计划时间', trigger: 'change' }],
+  planDuration: [{ required: true, message: '请填写预计时长', trigger: 'change' }]
+}
+
+function onSubmit() {
+  formRef.value.validate(valid => {
+    if (!valid) {
+      return
+    }
+    submitting.value = true
+    submitApplication(form)
+      .then(() => {
+        proxy.$modal.msgSuccess('飞行申请提交成功，等待项目经理审批')
+        // 跳转到“我的申请”页面，让飞行员立即看到自己的申请记录
+        router.push('/system/flight/my-applications')
+      })
+      .catch(() => {})
+      .finally(() => {
+        submitting.value = false
+      })
+  })
+}
+
+function onReset() {
+  form.taskInfoId = ''
+  form.applyReason = ''
+  form.planStartTime = ''
+  form.planDuration = 30
+}
+</script>
+

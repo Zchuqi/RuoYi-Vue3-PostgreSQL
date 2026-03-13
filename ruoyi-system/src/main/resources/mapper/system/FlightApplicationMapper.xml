@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.FlightApplicationMapper">
+
+    <resultMap id="FlightApplicationResult" type="FlightApplication">
+        <id     property="id"                column="id"/>
+        <result property="taskInfoId"        column="task_info_id"/>
+        <result property="applicantId"       column="applicant_id"/>
+        <result property="applicantName"     column="applicant_name"/>
+        <result property="deptId"            column="dept_id"/>
+        <result property="applyReason"       column="apply_reason"/>
+        <result property="applyTime"         column="apply_time"/>
+        <result property="planStartTime"     column="plan_start_time"/>
+        <result property="planDuration"      column="plan_duration"/>
+        <result property="status"            column="status"/>
+        <result property="approverId"        column="approver_id"/>
+        <result property="approverName"      column="approver_name"/>
+        <result property="approveTime"       column="approve_time"/>
+        <result property="approveComment"    column="approve_comment"/>
+        <result property="processInstanceId" column="process_instance_id"/>
+        <result property="createTime"        column="create_time"/>
+        <result property="updateTime"        column="update_time"/>
+    </resultMap>
+
+    <sql id="selectFlightApplicationVo">
+        select id, task_info_id, applicant_id, applicant_name, dept_id,
+               apply_reason, apply_time, plan_start_time, plan_duration,
+               status, approver_id, approver_name, approve_time,
+               approve_comment, process_instance_id,
+               create_time, update_time
+        from flight_application
+    </sql>
+
+    <select id="selectFlightApplicationById" parameterType="String"
+            resultMap="FlightApplicationResult">
+        <include refid="selectFlightApplicationVo"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectFlightApplicationList" parameterType="FlightApplication"
+            resultMap="FlightApplicationResult">
+        <include refid="selectFlightApplicationVo"/>
+        <where>
+            <if test="applicantId != null and applicantId != ''">
+                and applicant_id = #{applicantId}
+            </if>
+            <if test="deptId != null">
+                and dept_id = #{deptId}
+            </if>
+            <if test="status != null and status != ''">
+                and status = #{status}
+            </if>
+            <if test="taskInfoId != null and taskInfoId != ''">
+                and task_info_id = #{taskInfoId}
+            </if>
+        </where>
+        order by apply_time desc
+    </select>
+
+    <insert id="insertFlightApplication" parameterType="FlightApplication">
+        insert into flight_application (
+            id, task_info_id, applicant_id, applicant_name,
+            dept_id, apply_reason, apply_time,
+            plan_start_time, plan_duration, status,
+            approver_id, approver_name, approve_time,
+            approve_comment, process_instance_id,
+            create_time, update_time
+        ) values (
+            #{id}, #{taskInfoId}, #{applicantId}, #{applicantName},
+            #{deptId}, #{applyReason}, #{applyTime},
+            #{planStartTime}, #{planDuration}, #{status},
+            #{approverId}, #{approverName}, #{approveTime},
+            #{approveComment}, #{processInstanceId},
+            current_timestamp, current_timestamp
+        )
+    </insert>
+
+    <update id="updateFlightApplication" parameterType="FlightApplication">
+        update flight_application
+        <set>
+            <if test="taskInfoId != null and taskInfoId != ''">
+                task_info_id = #{taskInfoId},
+            </if>
+            <if test="applicantId != null and applicantId != ''">
+                applicant_id = #{applicantId},
+            </if>
+            <if test="applicantName != null and applicantName != ''">
+                applicant_name = #{applicantName},
+            </if>
+            <if test="deptId != null">
+                dept_id = #{deptId},
+            </if>
+            <if test="applyReason != null">
+                apply_reason = #{applyReason},
+            </if>
+            <if test="applyTime != null">
+                apply_time = #{applyTime},
+            </if>
+            <if test="planStartTime != null">
+                plan_start_time = #{planStartTime},
+            </if>
+            <if test="planDuration != null">
+                plan_duration = #{planDuration},
+            </if>
+            <if test="status != null and status != ''">
+                status = #{status},
+            </if>
+            <if test="approverId != null and approverId != ''">
+                approver_id = #{approverId},
+            </if>
+            <if test="approverName != null and approverName != ''">
+                approver_name = #{approverName},
+            </if>
+            <if test="approveTime != null">
+                approve_time = #{approveTime},
+            </if>
+            <if test="approveComment != null">
+                approve_comment = #{approveComment},
+            </if>
+            <if test="processInstanceId != null and processInstanceId != ''">
+                process_instance_id = #{processInstanceId},
+            </if>
+            update_time = current_timestamp
+        </set>
+        where id = #{id}
+    </update>
+
+    <select id="selectLatestByTaskInfoId" parameterType="String"
+            resultMap="FlightApplicationResult">
+        <include refid="selectFlightApplicationVo"/>
+        where task_info_id = #{taskInfoId}
+        order by apply_time desc
+        limit 1
+    </select>
+
+</mapper>
+

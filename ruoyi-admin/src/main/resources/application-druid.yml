@@ -8,7 +8,7 @@ spring:
             master:
                 url: jdbc:postgresql://localhost:5432/RuoYi?useUnicode=true&characterEncoding=UTF-8&allowMultiQueries=true&serverTimezone=Asia/Shanghai
                 username: postgres
-                password: postgres
+                password: zmy20020525
             # 从库数据源
             slave:
                 # 从数据源开关/默认关闭

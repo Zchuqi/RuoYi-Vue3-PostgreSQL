@@ -83,6 +83,32 @@ export const constantRoutes = [
         meta: { title: '个人中心', icon: 'user' }
       }
     ]
+  },
+  {
+    // 飞行管理：作为静态路由挂在 constantRoutes，避免动态路由过滤掉
+    path: '/system/flight',
+    component: Layout,
+    hidden: true,
+    children: [
+      {
+        path: 'submit',
+        component: () => import('@/views/flight/submit.vue'),
+        name: 'FlightSubmit',
+        meta: { title: '飞行申请提交', icon: 'clipboard' }
+      },
+      {
+        path: 'my-applications',
+        component: () => import('@/views/flight/my-applications.vue'),
+        name: 'MyApplications',
+        meta: { title: '我的申请', icon: 'education' }
+      },
+      {
+        path: 'approval-list',
+        component: () => import('@/views/flight/approval-list.vue'),
+        name: 'FlightApprovalList',
+        meta: { title: '待申请列表', icon: 'checkbox' }
+      }
+    ]
   }
 ]
 

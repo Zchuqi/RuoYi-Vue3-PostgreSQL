@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.ApprovalHistoryMapper">
+
+    <resultMap id="ApprovalHistoryResult" type="ApprovalHistory">
+        <id     property="id"            column="id"/>
+        <result property="applicationId" column="application_id"/>
+        <result property="operatorId"    column="operator_id"/>
+        <result property="operatorName"  column="operator_name"/>
+        <result property="action"        column="action"/>
+        <result property="comment"       column="comment"/>
+        <result property="createTime"    column="create_time"/>
+    </resultMap>
+
+    <insert id="insertApprovalHistory" parameterType="ApprovalHistory">
+        insert into approval_history (
+            application_id, operator_id, operator_name,
+            action, comment, create_time
+        ) values (
+            #{applicationId}, #{operatorId}, #{operatorName},
+            #{action}, #{comment}, current_timestamp
+        )
+    </insert>
+
+    <select id="selectByApplicationId" parameterType="String"
+            resultMap="ApprovalHistoryResult">
+        select id, application_id, operator_id, operator_name,
+               action, comment, create_time
+        from approval_history
+        where application_id = #{applicationId}
+        order by create_time asc
+    </select>
+
+</mapper>
+
