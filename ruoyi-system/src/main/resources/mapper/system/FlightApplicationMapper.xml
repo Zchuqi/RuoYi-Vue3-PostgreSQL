@@ -46,6 +46,9 @@
             <if test="applicantId != null and applicantId != ''">
                 and applicant_id = #{applicantId}
             </if>
+            <if test="applicantName != null and applicantName != ''">
+                and applicant_name like concat('%', #{applicantName}, '%')
+            </if>
             <if test="deptId != null">
                 and dept_id = #{deptId}
             </if>

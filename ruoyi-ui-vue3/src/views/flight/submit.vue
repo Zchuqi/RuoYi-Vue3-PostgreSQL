@@ -72,7 +72,14 @@ function onSubmit() {
       return
     }
     submitting.value = true
-    submitApplication(form)
+    // 提交纯对象，避免 reactive 代理导致序列化或后端接收异常
+    const payload = {
+      taskInfoId: form.taskInfoId || '',
+      applyReason: form.applyReason || '',
+      planStartTime: form.planStartTime || null,
+      planDuration: form.planDuration == null ? 30 : Number(form.planDuration)
+    }
+    submitApplication(payload)
       .then(() => {
         proxy.$modal.msgSuccess('飞行申请提交成功，等待项目经理审批')
         // 跳转到“我的申请”页面，让飞行员立即看到自己的申请记录

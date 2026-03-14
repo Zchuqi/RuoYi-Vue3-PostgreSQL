@@ -19,20 +19,17 @@ public class AsyncManager
     private final int OPERATE_DELAY_TIME = 10;
 
     /**
-     * 异步操作任务调度线程池
-     */
-    private ScheduledExecutorService executor = SpringUtils.getBean("scheduledExecutorService");
-
-    /**
-     * 单例模式
+     * 单例模式（懒加载，避免类加载时依赖 Spring 导致初始化失败）
      */
     private AsyncManager(){}
 
-    private static AsyncManager me = new AsyncManager();
+    private static class Holder {
+        private static final AsyncManager ME = new AsyncManager();
+    }
 
     public static AsyncManager me()
     {
-        return me;
+        return Holder.ME;
     }
 
     /**
@@ -42,6 +39,7 @@ public class AsyncManager
      */
     public void execute(TimerTask task)
     {
+        ScheduledExecutorService executor = SpringUtils.getBean("scheduledExecutorService");
         executor.schedule(task, OPERATE_DELAY_TIME, TimeUnit.MILLISECONDS);
     }
 
@@ -50,6 +48,7 @@ public class AsyncManager
      */
     public void shutdown()
     {
+        ScheduledExecutorService executor = SpringUtils.getBean("scheduledExecutorService");
         Threads.shutdownAndAwaitTermination(executor);
     }
 }
