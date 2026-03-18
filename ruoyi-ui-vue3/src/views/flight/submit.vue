@@ -29,8 +29,8 @@
           />
         </el-form-item>
 
-        <el-form-item label="预计时长" prop="planDuration">
-          <el-input-number v-model="form.planDuration" :min="1" :max="600" /> 分钟
+        <el-form-item label="预计时长" prop="planDurationHours">
+          <el-input-number v-model="form.planDurationHours" :min="1" :max="10" /> 小时
         </el-form-item>
 
         <el-form-item>
@@ -56,14 +56,14 @@ const form = reactive({
   taskInfoId: '',
   applyReason: '',
   planStartTime: '',
-  planDuration: 30
+  planDurationHours: 1
 })
 
 const rules = {
   taskInfoId: [{ required: true, message: '请选择任务', trigger: 'blur' }],
   applyReason: [{ required: true, message: '请填写申请理由', trigger: 'blur' }],
   planStartTime: [{ required: true, message: '请选择计划时间', trigger: 'change' }],
-  planDuration: [{ required: true, message: '请填写预计时长', trigger: 'change' }]
+  planDurationHours: [{ required: true, message: '请填写预计时长', trigger: 'change' }]
 }
 
 function onSubmit() {
@@ -77,7 +77,8 @@ function onSubmit() {
       taskInfoId: form.taskInfoId || '',
       applyReason: form.applyReason || '',
       planStartTime: form.planStartTime || null,
-      planDuration: form.planDuration == null ? 30 : Number(form.planDuration)
+      // 后端仍按“分钟”存储，这里把“小时”换算成分钟提交
+      planDuration: form.planDurationHours == null ? 60 : Number(form.planDurationHours) * 60
     }
     submitApplication(payload)
       .then(() => {
@@ -96,7 +97,7 @@ function onReset() {
   form.taskInfoId = ''
   form.applyReason = ''
   form.planStartTime = ''
-  form.planDuration = 30
+  form.planDurationHours = 1
 }
 </script>
 

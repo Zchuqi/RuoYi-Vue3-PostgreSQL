@@ -20,7 +20,11 @@
         <el-table-column prop="taskInfoId" label="任务ID" min-width="120" />
         <el-table-column prop="applyReason" label="申请理由" min-width="220" show-overflow-tooltip />
         <el-table-column prop="planStartTime" label="计划时间" min-width="160" />
-        <el-table-column prop="planDuration" label="预计时长(分钟)" width="130" />
+        <el-table-column label="预计时长(小时)" width="130">
+          <template #default="scope">
+            {{ formatDurationHours(scope.row.planDuration) }}
+          </template>
+        </el-table-column>
         <el-table-column prop="applyTime" label="申请时间" min-width="160" />
         <el-table-column label="操作" width="180" fixed="right">
           <template #default="scope">
@@ -144,5 +148,11 @@ function submitApprove() {
 onMounted(() => {
   getList()
 })
+
+function formatDurationHours(minutes) {
+  if (minutes == null || minutes === '') return '-'
+  const hours = Number(minutes) / 60
+  return Number.isFinite(hours) ? String(hours).replace(/\.0$/, '') : '-'
+}
 </script>
 
