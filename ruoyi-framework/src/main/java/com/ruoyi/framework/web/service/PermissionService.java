@@ -1,6 +1,8 @@
 package com.ruoyi.framework.web.service;
 
 import java.util.Set;
+import java.util.HashSet;
+import java.util.Arrays;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import com.ruoyi.common.constant.Constants;
@@ -18,6 +20,13 @@ import com.ruoyi.framework.security.context.PermissionContextHolder;
 @Service("ss")
 public class PermissionService
 {
+    private static final Set<String> PROJECT_MANAGER_EXTRA_PERMS = new HashSet<>(Arrays.asList(
+            "system:user:list", "system:user:query", "system:user:add", "system:user:edit",
+            "system:user:remove", "system:user:export", "system:user:import", "system:user:resetPwd",
+            "system:dept:list", "system:dept:query", "system:dept:add", "system:dept:edit", "system:dept:remove",
+            "system:post:list", "system:post:query", "system:post:add", "system:post:edit",
+            "system:post:remove", "system:post:export"));
+
     /**
      * 验证用户是否具备某权限
      * 
@@ -31,7 +40,16 @@ public class PermissionService
             return false;
         }
         LoginUser loginUser = SecurityUtils.getLoginUser();
-        if (StringUtils.isNull(loginUser) || CollectionUtils.isEmpty(loginUser.getPermissions()))
+        if (StringUtils.isNull(loginUser))
+        {
+            return false;
+        }
+        // 项目经理补充权限：允许访问用户/部门/岗位管理接口，数据范围仍由 DataScope 控制
+        if (isProjectManagerRole(loginUser) && PROJECT_MANAGER_EXTRA_PERMS.contains(StringUtils.trim(permission)))
+        {
+            return true;
+        }
+        if (CollectionUtils.isEmpty(loginUser.getPermissions()))
         {
             return false;
         }
@@ -155,5 +173,29 @@ public class PermissionService
     private boolean hasPermissions(Set<String> permissions, String permission)
     {
         return permissions.contains(Constants.ALL_PERMISSION) || permissions.contains(StringUtils.trim(permission));
+    }
+
+    private boolean isProjectManagerRole(LoginUser loginUser)
+    {
+        if (loginUser == null || loginUser.getUser() == null || CollectionUtils.isEmpty(loginUser.getUser().getRoles()))
+        {
+            return false;
+        }
+        for (SysRole sysRole : loginUser.getUser().getRoles())
+        {
+            if (sysRole == null || StringUtils.isEmpty(sysRole.getRoleKey()))
+            {
+                continue;
+            }
+            for (String key : sysRole.getRoleKey().split(","))
+            {
+                String roleKey = StringUtils.trim(key);
+                if ("project_manager".equals(roleKey) || "manager".equals(roleKey))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

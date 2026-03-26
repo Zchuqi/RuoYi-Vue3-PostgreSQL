@@ -137,7 +137,43 @@ public class SysMenuServiceImpl implements ISysMenuService
         }
         else
         {
-            menus = menuMapper.selectMenuTreeByUserId(userId);
+            // 项目经理（二级审批）需要展示系统管理下更多入口（不含菜单管理），
+            // 因此在菜单树上扩展到“全菜单”，由前端 hide 规则再隐藏不应显示的菜单项。
+            boolean forceAllForProjectManager = false;
+            List<SysRole> userRoles = roleMapper.selectRolePermissionByUserId(userId);
+            if (userRoles != null && !userRoles.isEmpty())
+            {
+                for (SysRole r : userRoles)
+                {
+                    if (r == null || StringUtils.isEmpty(r.getRoleKey()))
+                    {
+                        continue;
+                    }
+                    String roleKey = r.getRoleKey();
+                    for (String key : roleKey.split(","))
+                    {
+                        String k = key == null ? null : key.trim();
+                        if ("project_manager".equals(k) || "manager".equals(k))
+                        {
+                            forceAllForProjectManager = true;
+                            break;
+                        }
+                    }
+                    if (forceAllForProjectManager)
+                    {
+                        break;
+                    }
+                }
+            }
+
+            if (forceAllForProjectManager)
+            {
+                menus = menuMapper.selectMenuTreeAll();
+            }
+            else
+            {
+                menus = menuMapper.selectMenuTreeByUserId(userId);
+            }
         }
         return getChildPerms(menus, 0);
     }

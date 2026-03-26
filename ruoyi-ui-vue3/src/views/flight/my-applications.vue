@@ -8,8 +8,10 @@
       <el-form :inline="true" :model="queryParams" class="mb10">
         <el-form-item label="审批状态">
           <el-select v-model="queryParams.status" placeholder="全部" clearable>
-            <el-option label="待审批" value="PENDING" />
-            <el-option label="已通过" value="APPROVED" />
+            <el-option label="待项目经理(二级)" value="PENDING_LEVEL2" />
+            <el-option label="待总部管理员(一级)" value="PENDING_LEVEL1" />
+            <el-option label="两级已通过(可执行)" value="APPROVED" />
+            <el-option label="已执行" value="EXECUTED" />
             <el-option label="已拒绝" value="REJECTED" />
           </el-select>
         </el-form-item>
@@ -28,16 +30,28 @@
             {{ formatDurationHours(scope.row.planDuration) }}
           </template>
         </el-table-column>
-        <el-table-column prop="approverName" label="审批人" width="120" />
-        <el-table-column label="状态" width="100">
+        <el-table-column prop="approverName" label="最近处理人" width="120" />
+        <el-table-column label="状态" width="170">
           <template #default="scope">
-            <el-tag v-if="scope.row.status === 'APPROVED'" type="success">已通过</el-tag>
-            <el-tag v-else-if="scope.row.status === 'PENDING'" type="warning">待审批</el-tag>
+            <el-tag v-if="scope.row.status === 'APPROVED'" type="success">已通过·待执行</el-tag>
+            <el-tag v-else-if="scope.row.status === 'EXECUTED'" type="info">已执行</el-tag>
+            <el-tag v-else-if="scope.row.status === 'PENDING_LEVEL2'" type="warning">待项目经理</el-tag>
+            <el-tag v-else-if="scope.row.status === 'PENDING_LEVEL1'" type="warning">待总部管理员</el-tag>
             <el-tag v-else-if="scope.row.status === 'REJECTED'" type="danger">已拒绝</el-tag>
-            <el-tag v-else type="info">未知</el-tag>
+            <el-tag v-else type="info">{{ scope.row.status || '-' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="approveComment" label="审批意见" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="approveComment" label="最近意见" min-width="180" show-overflow-tooltip />
+        <el-table-column label="操作" width="120" fixed="right">
+          <template #default="scope">
+            <el-button
+              v-if="scope.row.status === 'APPROVED'"
+              type="primary"
+              link
+              @click="onExecute(scope.row)"
+            >确认执行</el-button>
+          </template>
+        </el-table-column>
         <el-table-column prop="applyTime" label="申请时间" min-width="160" />
       </el-table>
       <pagination
@@ -52,8 +66,11 @@
 </template>
 
 <script setup name="MyApplications">
-import { ref, reactive, onMounted, onActivated } from 'vue'
-import { listMyApplications } from '@/api/flight/application'
+import { ref, reactive, onMounted, onActivated, getCurrentInstance } from 'vue'
+import { ElMessageBox } from 'element-plus'
+import { listMyApplications, executeApplication } from '@/api/flight/application'
+
+const { proxy } = getCurrentInstance()
 
 const loading = ref(false)
 const list = ref([])
@@ -82,6 +99,20 @@ function resetQuery() {
   queryParams.pageSize = 10
   queryParams.status = ''
   getList()
+}
+
+function onExecute(row) {
+  ElMessageBox.prompt('可选填写执行备注', '确认执行飞行任务', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    inputPlaceholder: '备注（可空）'
+  })
+    .then(({ value }) => executeApplication(row.id, { approveComment: value || '' }))
+    .then(() => {
+      proxy.$modal.msgSuccess('已确认执行')
+      getList()
+    })
+    .catch(() => {})
 }
 
 onMounted(() => {

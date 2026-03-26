@@ -23,15 +23,17 @@ export default defineConfig(({ mode, command }) => {
       // https://cn.vitejs.dev/config/#resolve-extensions
       extensions: ['.mjs', '.js', '.ts', '.jsx', '.tsx', '.json', '.vue']
     },
-    // vite 相关配置
+    // vite 相关配置（勿用 80：Windows 常需管理员且易被 IIS/其他服务占用，会导致页面打不开）
     server: {
-      port: 80,
+      port: 5173,
+      strictPort: false,
       host: true,
       open: true,
       proxy: {
         // https://cn.vitejs.dev/config/#server-proxy
         '/dev-api': {
-          target: 'http://localhost:8080',
+          // 与 ruoyi-admin application.yml 中 server.port 一致；用 127.0.0.1 避免 Windows 上 localhost 走 IPv6 连不上 Java
+          target: 'http://127.0.0.1:8081',
           changeOrigin: true,
           rewrite: (p) => p.replace(/^\/dev-api/, '')
         }

@@ -2,8 +2,16 @@
   <div class="app-container">
     <el-card>
       <template #header>
-        <span>飞行申请待审批列表</span>
+        <span>飞行申请待审批：二级仅「待项目经理」；一级仅「待总部」（二级通过后才会出现）；超管不显示二级队列</span>
       </template>
+
+      <el-alert
+        class="mb10"
+        type="warning"
+        show-icon
+        :closable="false"
+        title="若您是项目经理但列表始终为空：请到「系统管理 → 用户管理」编辑账号，在「角色」中勾选 project_manager 或 manager（仅填「岗位」无效）。"
+      />
 
       <el-form :inline="true" :model="queryParams" class="mb10">
         <el-form-item label="申请人">
@@ -26,6 +34,13 @@
           </template>
         </el-table-column>
         <el-table-column prop="applyTime" label="申请时间" min-width="160" />
+        <el-table-column label="当前环节" width="160">
+          <template #default="scope">
+            <el-tag v-if="scope.row.status === 'PENDING_LEVEL2'" type="warning">待项目经理(二级)</el-tag>
+            <el-tag v-else-if="scope.row.status === 'PENDING_LEVEL1'" type="warning">待总部管理员(一级)</el-tag>
+            <el-tag v-else type="info">{{ scope.row.status }}</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="操作" width="180" fixed="right">
           <template #default="scope">
             <el-button type="success" size="small" @click="openApprove(scope.row)">批准</el-button>
@@ -50,7 +65,7 @@
         <el-form-item label="任务ID">
           <span>{{ currentRow?.taskInfoId }}</span>
         </el-form-item>
-        <el-form-item label="审批意见">
+        <el-form-item label="审批意见（必填）">
           <el-input
             v-model="approveForm.approveComment"
             type="textarea"
@@ -68,8 +83,10 @@
 </template>
 
 <script setup name="ApprovalList">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, getCurrentInstance } from 'vue'
 import { listPendingApplications, approveApplication, rejectApplication } from '@/api/flight/application'
+
+const { proxy } = getCurrentInstance()
 
 const loading = ref(false)
 const list = ref([])
@@ -125,8 +142,9 @@ function openReject(row) {
 }
 
 function submitApprove() {
-  if (!approveForm.approveComment) {
-    window.$message?.warning?.('请填写审批意见')
+  const comment = (approveForm.approveComment || '').trim()
+  if (!comment) {
+    proxy?.$modal?.msgWarning?.('请填写审批意见')
     return
   }
   const api =
@@ -138,10 +156,13 @@ function submitApprove() {
       ? '已批准'
       : '已拒绝'
 
-  api(currentRow.value.id, { approveComment: approveForm.approveComment }).then(() => {
-    window.$message?.success?.(tip)
+  api(currentRow.value.id, { approveComment: comment }).then(() => {
+    proxy?.$modal?.msgSuccess?.(tip)
     dialogVisible.value = false
     getList()
+  }).catch(err => {
+    const msg = err?.response?.data?.msg || err?.message || '审批失败'
+    proxy?.$modal?.msgError?.(msg)
   })
 }
 

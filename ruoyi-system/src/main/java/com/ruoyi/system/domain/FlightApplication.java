@@ -26,8 +26,14 @@ public class FlightApplication extends BaseEntity
     /** 申请人姓名 */
     private String applicantName;
 
-    /** 部门ID（sys_dept.dept_id） */
+    /** 部门ID（sys_dept.dept_id，一般为项目部） */
     private Long deptId;
+
+    /** 分公司部门ID（从部门树解析，项目经理审批范围） */
+    private Long branchDeptId;
+
+    /** 总公司/根部门ID（总部管理员审批范围） */
+    private Long rootDeptId;
 
     /** 申请理由 */
     private String applyReason;
@@ -43,7 +49,9 @@ public class FlightApplication extends BaseEntity
     /** 预计时长（分钟） */
     private Integer planDuration;
 
-    /** 状态：PENDING/APPROVED/REJECTED */
+    /**
+     * 状态：PENDING_LEVEL2 / PENDING_LEVEL1 / APPROVED / REJECTED / EXECUTED
+     */
     private String status;
 
     /** 审批人ID */
@@ -110,6 +118,26 @@ public class FlightApplication extends BaseEntity
     public void setDeptId(Long deptId)
     {
         this.deptId = deptId;
+    }
+
+    public Long getBranchDeptId()
+    {
+        return branchDeptId;
+    }
+
+    public void setBranchDeptId(Long branchDeptId)
+    {
+        this.branchDeptId = branchDeptId;
+    }
+
+    public Long getRootDeptId()
+    {
+        return rootDeptId;
+    }
+
+    public void setRootDeptId(Long rootDeptId)
+    {
+        this.rootDeptId = rootDeptId;
     }
 
     public String getApplyReason()

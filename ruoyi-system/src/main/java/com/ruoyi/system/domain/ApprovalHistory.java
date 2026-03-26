@@ -27,6 +27,9 @@ public class ApprovalHistory extends BaseEntity
     /** 说明/意见 */
     private String comment;
 
+    /** 审批环节：LEVEL2_APPROVE、LEVEL1_APPROVE 等 */
+    private String approvalStep;
+
     public Long getId()
     {
         return id;
@@ -85,6 +88,16 @@ public class ApprovalHistory extends BaseEntity
     public void setComment(String comment)
     {
         this.comment = comment;
+    }
+
+    public String getApprovalStep()
+    {
+        return approvalStep;
+    }
+
+    public void setApprovalStep(String approvalStep)
+    {
+        this.approvalStep = approvalStep;
     }
 
 }

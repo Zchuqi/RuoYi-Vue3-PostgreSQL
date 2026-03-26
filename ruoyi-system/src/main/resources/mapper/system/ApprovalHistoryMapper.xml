@@ -11,26 +11,108 @@
         <result property="operatorName"  column="operator_name"/>
         <result property="action"        column="action"/>
         <result property="comment"       column="comment"/>
+        <result property="approvalStep" column="approval_step"/>
         <result property="createTime"    column="create_time"/>
+    </resultMap>
+
+    <resultMap id="FlightApprovalLogResult" type="FlightApprovalLog">
+        <result property="time"     column="time"/>
+        <result property="operator" column="operator"/>
+        <result property="applyNo" column="apply_no"/>
+        <result property="result"  column="result"/>
+        <result property="remark"  column="remark"/>
     </resultMap>
 
     <insert id="insertApprovalHistory" parameterType="ApprovalHistory">
         insert into approval_history (
             application_id, operator_id, operator_name,
-            action, comment, create_time
+            action, comment, approval_step, create_time
         ) values (
             #{applicationId}, #{operatorId}, #{operatorName},
-            #{action}, #{comment}, current_timestamp
+            #{action}, #{comment}, #{approvalStep}, current_timestamp
         )
     </insert>
 
     <select id="selectByApplicationId" parameterType="String"
             resultMap="ApprovalHistoryResult">
         select id, application_id, operator_id, operator_name,
-               action, comment, create_time
+               action, comment, approval_step, create_time
         from approval_history
         where application_id = #{applicationId}
         order by create_time asc
+    </select>
+
+    <select id="selectManagerApprovalLogs"
+            parameterType="String"
+            resultMap="FlightApprovalLogResult">
+        select h.create_time as time,
+               h.operator_name as operator,
+               f.task_info_id as apply_no,
+               case when h.action = 'APPROVE' then '同意' else '拒绝' end as result,
+               h.comment as remark
+        from approval_history h
+        join flight_application f on f.id = h.application_id
+        where h.operator_id = #{operatorId}
+          and (
+            h.approval_step in ('LEVEL2_APPROVE', 'LEVEL2_REJECT')
+            or h.approval_step is null
+          )
+        order by h.create_time desc
+    </select>
+
+    <select id="selectAdminApprovalLogs"
+            parameterType="String"
+            resultMap="FlightApprovalLogResult">
+        select h.create_time as time,
+               h.operator_name as operator,
+               f.task_info_id as apply_no,
+               case when h.action = 'APPROVE' then '同意' else '拒绝' end as result,
+               h.comment as remark
+        from approval_history h
+        join flight_application f on f.id = h.application_id
+        where h.operator_id = #{operatorId}
+          and (
+            h.approval_step in ('LEVEL1_APPROVE', 'LEVEL1_REJECT')
+            or h.approval_step is null
+          )
+        order by h.create_time desc
+    </select>
+
+    <select id="selectAllApprovalLogs"
+            parameterType="String"
+            resultMap="FlightApprovalLogResult">
+        select h.create_time as time,
+               h.operator_name as operator,
+               f.task_info_id as apply_no,
+               case when h.action = 'APPROVE' then '同意' else '拒绝' end as result,
+               h.comment as remark
+        from approval_history h
+        join flight_application f on f.id = h.application_id
+        where h.operator_id = #{operatorId}
+          and (
+            h.approval_step in ('LEVEL1_APPROVE', 'LEVEL1_REJECT',
+                                'LEVEL2_APPROVE', 'LEVEL2_REJECT')
+            or h.approval_step is null
+          )
+        order by h.create_time desc
+    </select>
+
+    <select id="selectAllOperationsLogs"
+            resultMap="FlightApprovalLogResult">
+        select h.create_time as time,
+               h.operator_name as operator,
+               f.task_info_id as apply_no,
+               case
+                 when h.action = 'SUBMIT' then '已提交'
+                 when h.action = 'APPROVE' then '同意'
+                 when h.action = 'REJECT' then '拒绝'
+                 when h.action = 'EXECUTE' then '已执行'
+                 else h.action
+               end as result,
+               h.comment as remark
+        from approval_history h
+        join flight_application f on f.id = h.application_id
+        order by h.create_time desc
     </select>
 
 </mapper>

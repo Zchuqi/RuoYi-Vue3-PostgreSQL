@@ -52,9 +52,9 @@ const systemCards = computed(() => {
     '/system/dept': '维护组织架构信息，支持多级部门和数据权限划分。',
     '/system/menu': '配置左侧菜单与页面路由，控制系统功能入口。',
     '/system/post': '维护系统岗位信息，配置岗位与角色、用户关联。',
-    '/system/flight/apply': '提交飞行申请，填写任务与飞行计划。',
-    '/system/flight/my': '查看本人历史及当前飞行申请记录。',
-    '/system/flight/approve': '查看并处理待审批的飞行申请列表。',
+    '/system/flight/apply': '飞行员提交申请 → 项目经理(二级) → 总部管理员(一级) 依次通过后可执行。',
+    '/system/flight/my': '查看本人申请；状态为「已通过·待执行」时可点确认执行。',
+    '/system/flight/approve': '项目经理处理二级待办，总部审批员处理一级待办（需角色与部门树匹配）。',
     '/system/log/admin': '查看所有用户在系统中的操作日志。',
     '/system/log/manager': '查看项目经理的审批相关日志。',
     '/system/log/pilot': '查看当前飞行员自己的操作记录。'

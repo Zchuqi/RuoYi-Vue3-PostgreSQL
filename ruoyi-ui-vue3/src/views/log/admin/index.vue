@@ -7,10 +7,10 @@
 
       <el-table :data="list" border style="width: 100%">
         <el-table-column prop="time" label="时间" width="180" />
-        <el-table-column prop="user" label="用户" width="120" />
-        <el-table-column prop="role" label="角色" width="120" />
-        <el-table-column prop="module" label="模块" width="150" />
-        <el-table-column prop="action" label="操作内容" />
+        <el-table-column prop="operator" label="审批人" width="120" />
+        <el-table-column prop="applyNo" label="申请单号" width="160" />
+        <el-table-column prop="result" label="审批结果" width="120" />
+        <el-table-column prop="remark" label="备注" />
       </el-table>
     </el-card>
   </div>
@@ -18,19 +18,18 @@
 
 <script setup name="AdminLog">
 import { ref, onMounted } from 'vue'
+import { listAdminApprovalLogs } from '@/api/flight/application'
 
 const list = ref([])
 
 onMounted(() => {
-  list.value = [
-    {
-      time: '2026-03-17 10:00:00',
-      user: 'admin',
-      role: '管理员',
-      module: '登录',
-      action: '登录系统'
-    }
-  ]
+  listAdminApprovalLogs()
+    .then(res => {
+      list.value = res?.rows || []
+    })
+    .catch(err => {
+      console.error(err)
+    })
 })
 </script>
 

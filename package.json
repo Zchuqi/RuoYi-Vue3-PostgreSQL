@@ -1,0 +1,11 @@
+{
+  "name": "ruoyi-vue3-postgresql",
+  "private": true,
+  "description": "根目录快捷脚本：前端在 ruoyi-ui-vue3，请先在该目录执行 npm install",
+  "scripts": {
+    "dev": "npm run dev --prefix ruoyi-ui-vue3",
+    "build:prod": "npm run build:prod --prefix ruoyi-ui-vue3",
+    "build:stage": "npm run build:stage --prefix ruoyi-ui-vue3",
+    "preview": "npm run preview --prefix ruoyi-ui-vue3"
+  }
+}

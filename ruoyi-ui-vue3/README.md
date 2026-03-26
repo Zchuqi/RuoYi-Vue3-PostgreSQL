@@ -72,7 +72,7 @@ yarn dev
 # 四、打包发布
 ## 构建测试环境 yarn build:stage
 ## 构建生产环境 yarn build:prod
-## 前端访问地址 http://localhost:80
+## 前端开发访问地址 http://localhost:5173（见 vite.config.js，避免占用 80 需管理员）
 
 
 ## 五、内置功能

@@ -6,6 +6,13 @@
       </template>
 
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
+        <el-alert
+          class="mb10"
+          type="info"
+          show-icon
+          :closable="false"
+          title="仅「项目部」成员可提交：账号须挂在部门树末端（总公司→分公司→项目部），管理员/项目经理/总部审批员不可提交。"
+        />
         <el-form-item label="任务名称" prop="taskInfoId">
           <el-input v-model="form.taskInfoId" placeholder="先暂用任务ID，占位"></el-input>
           <!-- 之后可以改成从主系统任务列表下拉选择 -->
@@ -82,7 +89,7 @@ function onSubmit() {
     }
     submitApplication(payload)
       .then(() => {
-        proxy.$modal.msgSuccess('飞行申请提交成功，等待项目经理审批')
+        proxy.$modal.msgSuccess('提交成功：先由项目经理（二级）审批，再由总部管理员（一级）审批，全部通过后可执行')
         // 跳转到“我的申请”页面，让飞行员立即看到自己的申请记录
         router.push('/system/flight/my-applications')
       })

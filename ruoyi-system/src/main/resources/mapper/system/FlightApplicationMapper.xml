@@ -10,6 +10,8 @@
         <result property="applicantId"       column="applicant_id"/>
         <result property="applicantName"     column="applicant_name"/>
         <result property="deptId"            column="dept_id"/>
+        <result property="branchDeptId"      column="branch_dept_id"/>
+        <result property="rootDeptId"       column="root_dept_id"/>
         <result property="applyReason"       column="apply_reason"/>
         <result property="applyTime"         column="apply_time"/>
         <result property="planStartTime"     column="plan_start_time"/>
@@ -26,6 +28,7 @@
 
     <sql id="selectFlightApplicationVo">
         select id, task_info_id, applicant_id, applicant_name, dept_id,
+               branch_dept_id, root_dept_id,
                apply_reason, apply_time, plan_start_time, plan_duration,
                status, approver_id, approver_name, approve_time,
                approve_comment, process_instance_id,
@@ -65,14 +68,16 @@
     <insert id="insertFlightApplication" parameterType="FlightApplication">
         insert into flight_application (
             id, task_info_id, applicant_id, applicant_name,
-            dept_id, apply_reason, apply_time,
+            dept_id, branch_dept_id, root_dept_id,
+            apply_reason, apply_time,
             plan_start_time, plan_duration, status,
             approver_id, approver_name, approve_time,
             approve_comment, process_instance_id,
             create_time, update_time
         ) values (
             #{id}, #{taskInfoId}, #{applicantId}, #{applicantName},
-            #{deptId}, #{applyReason}, #{applyTime},
+            #{deptId}, #{branchDeptId}, #{rootDeptId},
+            #{applyReason}, #{applyTime},
             #{planStartTime}, #{planDuration}, #{status},
             #{approverId}, #{approverName}, #{approveTime},
             #{approveComment}, #{processInstanceId},
@@ -94,6 +99,12 @@
             </if>
             <if test="deptId != null">
                 dept_id = #{deptId},
+            </if>
+            <if test="branchDeptId != null">
+                branch_dept_id = #{branchDeptId},
+            </if>
+            <if test="rootDeptId != null">
+                root_dept_id = #{rootDeptId},
             </if>
             <if test="applyReason != null">
                 apply_reason = #{applyReason},
@@ -136,6 +147,29 @@
         where task_info_id = #{taskInfoId}
         order by apply_time desc
         limit 1
+    </select>
+
+    <select id="selectPendingForCurrentUser" resultMap="FlightApplicationResult">
+        <include refid="selectFlightApplicationVo"/>
+        <where>
+            <if test="canLevel2">
+                (status = 'PENDING_LEVEL2'
+                and (branch_dept_id = #{deptId} or dept_id = #{deptId}))
+            </if>
+            <if test="canLevel2 and canLevel1">
+                or
+            </if>
+            <if test="canLevel1">
+                (status = 'PENDING_LEVEL1'
+                and
+                <choose>
+                    <when test="ignoreRootDept">1=1</when>
+                    <otherwise>root_dept_id = #{deptId}</otherwise>
+                </choose>
+                )
+            </if>
+        </where>
+        order by apply_time desc
     </select>
 
 </mapper>

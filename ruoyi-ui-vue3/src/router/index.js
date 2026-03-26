@@ -48,11 +48,6 @@ export const constantRoutes = [
     hidden: true
   },
   {
-    path: "/:pathMatch(.*)*",
-    component: () => import('@/views/error/404'),
-    hidden: true
-  },
-  {
     path: '/401',
     component: () => import('@/views/error/401'),
     hidden: true
@@ -109,6 +104,64 @@ export const constantRoutes = [
         meta: { title: '待申请列表', icon: 'checkbox' }
       }
     ]
+  },
+  {
+    // 审批日志统一入口：左侧菜单/首页卡片/历史路径都汇总到这里，避免 404
+    path: '/system/flight/approval-logs',
+    component: Layout,
+    hidden: true,
+    children: [
+      {
+        path: '',
+        alias: [
+          '/flight/approval-logs',
+          '/approval-logs',
+          '/system/flight/log/approval-logs',
+          '/system/log/manager',
+          '/system/log/log/manager',
+          '/system/flight/log/manager'
+        ],
+        component: () => import('@/views/flight/approval-logs.vue'),
+        name: 'FlightApprovalLogsEntry',
+        meta: { title: '审批日志', icon: 'clipboard' }
+      }
+    ]
+  },
+  {
+    // 审批管理（管理员）：仅给管理员显示
+    path: '/system/log/approval-admin',
+    component: Layout,
+    hidden: false,
+    meta: { title: '审批管理（管理员）', icon: 'clipboard' },
+    children: [
+      {
+        path: '',
+        component: () => import('@/views/log/manager/index.vue'),
+        name: 'ApprovalAdminLog',
+        meta: { title: '审批管理（管理员）', icon: 'clipboard' }
+      }
+    ]
+  },
+  {
+    // 日志管理（全部操作）：点击直接显示所有用户操作记录（无子菜单）
+    path: '/system/log',
+    component: Layout,
+    hidden: false,
+    meta: { title: '日志管理', icon: 'clipboard' },
+    children: [
+      {
+        path: '',
+        component: () => import('@/views/log/all/index.vue'),
+        name: 'LogOperations',
+        meta: { title: '日志管理', icon: 'clipboard' }
+      }
+    ]
+  },
+  {
+    // 404 放在最后，避免吞掉业务路由
+    path: "/:pathMatch(.*)*",
+    component: () => import('@/views/error/404'),
+    hidden: true
   }
 ]
 
