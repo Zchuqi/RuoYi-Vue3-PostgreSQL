@@ -1,0 +1,5 @@
+dependencies {
+    implementation 'org.apache.velocity:velocity-engine-core'
+    implementation project(':ruoyi-common')
+    implementation 'com.alibaba:druid-spring-boot-starter'
+}

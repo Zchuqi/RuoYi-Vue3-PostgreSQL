@@ -1,0 +1,6 @@
+dependencies {
+    implementation('org.quartz-scheduler:quartz') {
+        exclude group: 'com.mchange', module: 'c3p0'
+    }
+    implementation project(':ruoyi-common')
+}

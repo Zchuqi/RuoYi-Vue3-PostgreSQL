@@ -1,0 +1,30 @@
+plugins {
+    id 'org.springframework.boot'
+}
+
+configurations {
+    developmentOnly
+    runtimeClasspath {
+        extendsFrom developmentOnly
+    }
+}
+
+dependencies {
+    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8:${kotlinVersion}"
+    developmentOnly 'org.springframework.boot:spring-boot-devtools'
+    implementation 'io.springfox:springfox-boot-starter'
+    implementation 'io.swagger:swagger-models:1.6.2'
+    runtimeOnly 'org.postgresql:postgresql'
+
+    implementation project(':ruoyi-framework')
+    implementation project(':ruoyi-quartz')
+    implementation project(':ruoyi-generator')
+}
+
+bootJar {
+    archiveFileName = "${project.name}.jar"
+}
+
+jar {
+    enabled = true
+}

@@ -4,9 +4,12 @@
 .gradle
 /build/
 !gradle/wrapper/gradle-wrapper.jar
+gradle/wrapper/gradle-wrapper-shared*.jar
+gradle/wrapper/gradle-cli-*.jar
+**/build/
 
 target/
-!.mvn/wrapper/maven-wrapper.jar
+
 
 ######################################################################
 # IDE

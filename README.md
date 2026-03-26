@@ -56,7 +56,7 @@ https://www.postgresql.org/download/
 安装包放在了目录
 ![在这里插入图片描述](https://i-blog.csdnimg.cn/direct/e50ca24bbf90447d93ed2d7439ceb1fa.png)
 
-下一步 配置 后端 项目 ，启动即可
+下一步 配置 后端 项目 ，启动即可（后端已切换为 Gradle）
 
 ![在这里插入图片描述](https://i-blog.csdnimg.cn/direct/f7ac2a1f78ec41f593635a31047edd06.png)
 
@@ -136,106 +136,9 @@ https://www.postgresql.org/download/
 
 ### **后端部署教程**
 
-### 环境准备
+后端已切换为 **Gradle 多模块**。请按文档执行：
 
-1. **创建数据库并导入数据:**
-   - 创建数据库 `ry` 并导入数据脚本 `ry_2021xxxx.sql` 和 `quartz.sql`。
-
-2. **配置数据库连接:**
-   - 修改 `resources` 目录下的 `application-druid.yml` 文件，配置数据库连接信息：
-     ```yml
-     # 数据源配置
-     spring:
-         datasource:
-             type: com.alibaba.druid.pool.DruidDataSource
-             driverClassName: com.mysql.cj.jdbc.Driver
-             druid:
-                 # 主库数据源
-                 master:
-                     url: 数据库地址
-                     username: 数据库账号
-                     password: 数据库密码
-     ```
-
-3. **修改服务器配置:**
-   - 编辑 `resources` 目录下的 `application.yml` 文件，配置服务器信息：
-     ```yml
-     # 开发环境配置
-     server:
-       # 服务器的HTTP端口，默认为80
-       port: 端口
-       servlet:
-         # 应用的访问路径
-         context-path: /应用路径
-     ```
-
-### 启动后端服务
-
-1. **运行项目:**
-   - 打开项目并运行 `com.ruoyi.RuoYiApplication.java`。出现如下图表示启动成功：
-     ```text
-     (♥◠‿◠)ﾉﾞ  若依启动成功   ლ(´ڡ`ლ)ﾞ  
-     .-------.       ____     __        
-     |  _ _   \      \   \   /  /    
-     | ( ' )  |       \  _. /  '       
-     |(_ o _) /        _( )_ .'         
-     | (_,_).' __  ___(_ o _)'          
-     |  |\ \  |  ||   |(_,_)'         
-     |  | \ `'   /|   `-'  /           
-     |  |  \    /  \      /           
-     ''-'   `'-'    `-..-'    
-     ```
-
-2. **打开浏览器并访问:**
-   - 输入 `http://localhost:80`（默认账户/密码 `admin/admin123`），如果能正确展示登录页面并成功登录，说明环境搭建成功。
-
-![在这里插入图片描述](https://i-blog.csdnimg.cn/direct/9451543a15d74cc1a5b3600f248405cb.png)
-
-### 部署系统
-
-1. **打包工程文件:**
-   - 在 `ruoyi` 项目的 `bin` 目录下执行 `package.bat` 打包 Web 工程，生成 war/jar 包文件。多模块版本会生成在 `ruoyi/ruoyi-admin` 模块下的 `target` 文件夹。
-
-2. **部署工程文件:**
-   - **jar 部署方式:**
-     使用命令行执行：
-     ```bash
-     java –jar ruoyi.jar
-     ```
-     或者执行脚本：
-     ```bash
-     ruoyi/bin/run.bat
-     ```
-
-   - **war 部署方式:**
-     修改 `ruoyi/pom.xml` 中的 `packaging` 为 `war`，然后将 war 文件放入 Tomcat 服务器的 `webapps` 目录：
-     ```xml
-     <packaging>war</packaging>
-     ```
-
-3. **去除内嵌 Tomcat:**
-   - 多模块版本在 `ruoyi/ruoyi-admin` 模块下修改 `pom.xml`：
-     ```xml
-     <!-- 多模块排除内置tomcat -->
-     <dependency>
-         <groupId>org.springframework.boot</groupId>
-         <artifactId>spring-boot-starter-web</artifactId>
-         <exclusions>
-             <exclusion>
-                 <groupId>org.springframework.boot</groupId>
-                 <artifactId>spring-boot-starter-tomcat</artifactId>
-             </exclusion>
-         </exclusions>
-     </dependency>
-     
-     <!-- 单应用排除内置tomcat -->
-     <exclusions>
-         <exclusion>
-             <artifactId>spring-boot-starter-tomcat</artifactId>
-             <groupId>org.springframework.boot</groupId>
-         </exclusion>
-     </exclusions>
-     ```
+- `docs/部署运行-Gradle.md`
 
 ### 常见问题
 
