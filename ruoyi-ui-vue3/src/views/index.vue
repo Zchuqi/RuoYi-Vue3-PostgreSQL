@@ -12,14 +12,14 @@
     <el-row :gutter="20" class="card-row">
       <el-col
         v-for="card in systemCards"
-        :key="card.path"
+        :key="card.key"
         :xs="24"
         :sm="12"
         :md="8"
         :lg="6"
         class="card-item"
       >
-        <el-card shadow="hover" class="click-card" @click="goPage(card.path)">
+        <el-card shadow="hover" class="click-card" @click="goPage(card)">
           <h3>{{ card.title }}</h3>
           <p>{{ card.desc }}</p>
         </el-card>
@@ -32,73 +32,67 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import usePermissionStore from '@/store/modules/permission'
+import { collectSidebarMenuTargets, isHomeSidebarEntry } from '@/utils/sidebarMenu'
+import { isExternal } from '@/utils/validate'
 
 const router = useRouter()
 const permissionStore = usePermissionStore()
 
+const descMap = {
+  '/system/user': '维护系统用户信息、重置密码、启用停用账号等。',
+  '/system/role': '配置角色及权限范围，控制不同人员可访问的功能。',
+  '/system/dept': '维护组织架构信息，支持多级部门和数据权限划分。',
+  '/system/menu': '配置左侧菜单与页面路由，控制系统功能入口。',
+  '/system/post': '维护系统岗位信息，配置岗位与角色、用户关联。',
+  '/system/flight/submit': '提交飞行申请，按流程进入审批。',
+  '/system/flight/my-applications': '查看本人申请；状态为「已通过·待执行」时可确认执行。',
+  '/system/flight/approval-list': '待审批与审批相关列表入口。',
+  '/system/log': '查看业务操作相关记录（与系统管理并列入口）。',
+  '/system/log/approval-admin': '管理员查看审批类记录。',
+  '/system/log/admin': '查看所有用户在系统中的操作日志。',
+  '/system/log/manager': '查看项目经理的审批相关日志。',
+  '/system/log/pilot': '查看当前飞行员自己的操作记录。'
+}
+
 const systemCards = computed(() => {
   const sidebar = permissionStore.sidebarRouters || []
-  // 找到“系统管理”根菜单（根据 path 或标题匹配）
-  const systemRoot = sidebar.find(
-    (r) => r.path === '/system' || r.meta?.title === '系统管理'
+  const items = collectSidebarMenuTargets(sidebar).filter(
+    (it) => !isHomeSidebarEntry({ path: it.path, title: it.title })
   )
-  if (!systemRoot || !systemRoot.children) return []
-
-  const cards = []
-
-  const descMap = {
-    '/system/user': '维护系统用户信息、重置密码、启用停用账号等。',
-    '/system/role': '配置角色及权限范围，控制不同人员可访问的功能。',
-    '/system/dept': '维护组织架构信息，支持多级部门和数据权限划分。',
-    '/system/menu': '配置左侧菜单与页面路由，控制系统功能入口。',
-    '/system/post': '维护系统岗位信息，配置岗位与角色、用户关联。',
-    '/system/flight/apply': '飞行员提交申请 → 项目经理(二级) → 总部管理员(一级) 依次通过后可执行。',
-    '/system/flight/my': '查看本人申请；状态为「已通过·待执行」时可点确认执行。',
-    '/system/flight/approve': '项目经理处理二级待办，总部审批员处理一级待办（需角色与部门树匹配）。',
-    '/system/log/admin': '查看所有用户在系统中的操作日志。',
-    '/system/log/manager': '查看项目经理的审批相关日志。',
-    '/system/log/pilot': '查看当前飞行员自己的操作记录。'
-  }
-
-  // 规范化路径：支持相对/绝对
-  const normalize = (base, sub) => {
-    if (!sub) return base
-    if (sub.startsWith('/')) return sub
-    if (!base) return `/${sub}`.replace(/\/+/g, '/')
-    return `${base.replace(/\/+$/, '')}/${sub}`.replace(/\/+/g, '/')
-  }
-
-  systemRoot.children.forEach((child) => {
-    if (child.hidden) return
-
-    const hasChildren = Array.isArray(child.children) && child.children.length > 0
-
-    // 对于有子菜单的（飞行管理、日志管理等），在首页按子菜单生成卡片
-    if (hasChildren) {
-      child.children.forEach((sub) => {
-        if (sub.hidden) return
-        const base = normalize(systemRoot.path || '', child.path || '')
-        const fullPath = normalize(base, sub.path || '')
-        cards.push({
-          title: sub.meta?.title || sub.name,
-          path: fullPath,
-          desc: descMap[fullPath] || ''
-        })
-      })
-    } else {
-      const fullPath = normalize(systemRoot.path || '', child.path || '')
-      cards.push({
-        title: child.meta?.title || child.name,
-        path: fullPath,
-        desc: descMap[fullPath] || ''
-      })
-    }
-  })
-
-  return cards
+  const seen = new Set()
+  return items
+    .filter((it) => {
+      if (!it.path || seen.has(it.path)) return false
+      seen.add(it.path)
+      return true
+    })
+    .map((it, i) => ({
+      key: `${it.path}::${it.title}::${i}`,
+      title: it.title,
+      path: it.path,
+      query: it.query,
+      desc: descMap[it.path] || ''
+    }))
 })
 
-function goPage(path) {
+function goPage(card) {
+  if (!card) return
+  const path = typeof card === 'string' ? card : card.path
+  if (isExternal(path)) {
+    window.open(path)
+    return
+  }
+  const q = typeof card === 'object' ? card.query : null
+  if (q) {
+    try {
+      const query = typeof q === 'string' ? JSON.parse(q) : q
+      router.push({ path, query })
+      return
+    } catch (e) {
+      router.push(path)
+      return
+    }
+  }
   router.push(path)
 }
 </script>

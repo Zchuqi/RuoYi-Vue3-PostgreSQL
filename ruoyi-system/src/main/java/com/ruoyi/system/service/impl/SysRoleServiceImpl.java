@@ -1,7 +1,6 @@
 package com.ruoyi.system.service.impl;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -96,9 +95,24 @@ public class SysRoleServiceImpl implements ISysRoleService
         Set<String> permsSet = new HashSet<>();
         for (SysRole perm : perms)
         {
-            if (StringUtils.isNotNull(perm))
+            if (perm == null)
             {
-                permsSet.addAll(Arrays.asList(perm.getRoleKey().trim().split(",")));
+                continue;
+            }
+            String rk = perm.getRoleKey();
+            if (StringUtils.isNotEmpty(rk))
+            {
+                for (String part : rk.split(","))
+                {
+                    if (StringUtils.isNotEmpty(part != null ? part.trim() : null))
+                    {
+                        permsSet.add(part.trim());
+                    }
+                }
+            }
+            else if (StringUtils.isNotEmpty(perm.getRoleName()) && perm.getRoleName().contains("飞行员"))
+            {
+                permsSet.add("pilot");
             }
         }
         return permsSet;

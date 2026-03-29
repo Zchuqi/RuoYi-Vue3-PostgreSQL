@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.UserAccountMappingMapper">
+
+    <select id="selectRuoyiUserIdByCloudUserId" resultType="java.lang.Long">
+        SELECT ruoyi_user_id
+        FROM user_account_mapping
+        WHERE cloud_user_id = #{cloudUserId}
+          AND (bind_status IS NULL OR bind_status = 'active')
+        LIMIT 1
+    </select>
+</mapper>

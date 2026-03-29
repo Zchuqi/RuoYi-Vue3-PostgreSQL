@@ -18,6 +18,7 @@
         <el-form-item>
           <el-button type="primary" icon="Search" @click="getList">搜索</el-button>
           <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+          <span class="poll-hint">审批结果约每 12 秒自动刷新；切回浏览器标签时也会更新</span>
         </el-form-item>
       </el-form>
 
@@ -66,8 +67,8 @@
 </template>
 
 <script setup name="MyApplications">
-import { ref, reactive, onMounted, onActivated, getCurrentInstance } from 'vue'
-import { ElMessageBox } from 'element-plus'
+import { ref, reactive, onMounted, onUnmounted, onActivated, onDeactivated, getCurrentInstance } from 'vue'
+import { ElMessageBox, ElNotification } from 'element-plus'
 import { listMyApplications, executeApplication } from '@/api/flight/application'
 
 const { proxy } = getCurrentInstance()
@@ -75,6 +76,8 @@ const { proxy } = getCurrentInstance()
 const loading = ref(false)
 const list = ref([])
 const total = ref(0)
+/** 用于轮询对比，仅在状态变化时桌面通知 */
+const prevStatusById = ref(new Map())
 
 const queryParams = reactive({
   pageNum: 1,
@@ -82,16 +85,83 @@ const queryParams = reactive({
   status: ''
 })
 
+const POLL_MS = 12000
+let pollTimer = null
+
+function statusLabel(status) {
+  const m = {
+    APPROVED: '两级已通过，可确认执行',
+    REJECTED: '已拒绝',
+    PENDING_LEVEL1: '待总部管理员审批',
+    PENDING_LEVEL2: '待项目经理审批',
+    EXECUTED: '已执行'
+  }
+  return m[status] || status || '-'
+}
+
+function applyListAndMaybeNotify(rows, totalVal, silent) {
+  const next = rows || []
+  if (!silent && prevStatusById.value.size > 0) {
+    for (const row of next) {
+      const old = prevStatusById.value.get(row.id)
+      if (old !== undefined && old !== row.status) {
+        ElNotification({
+          title: '审批进度更新',
+          message: `${row.taskInfoId || row.id}：${statusLabel(row.status)}`,
+          type: row.status === 'REJECTED' ? 'warning' : 'success',
+          duration: 5000
+        })
+      }
+    }
+  }
+  const m = new Map()
+  for (const row of next) {
+    m.set(row.id, row.status)
+  }
+  prevStatusById.value = m
+  list.value = next
+  total.value = totalVal || 0
+}
+
 function getList() {
   loading.value = true
   listMyApplications(queryParams)
     .then(res => {
-      list.value = res.rows || []
-      total.value = res.total || 0
+      applyListAndMaybeNotify(res.rows, res.total, false)
     })
     .finally(() => {
       loading.value = false
     })
+}
+
+function silentRefresh() {
+  listMyApplications(queryParams)
+    .then(res => {
+      applyListAndMaybeNotify(res.rows, res.total, false)
+    })
+    .catch(() => {})
+}
+
+function startPoll() {
+  stopPoll()
+  pollTimer = window.setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      silentRefresh()
+    }
+  }, POLL_MS)
+}
+
+function stopPoll() {
+  if (pollTimer != null) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
+}
+
+function onVisibilityChange() {
+  if (document.visibilityState === 'visible') {
+    silentRefresh()
+  }
 }
 
 function resetQuery() {
@@ -117,11 +187,23 @@ function onExecute(row) {
 
 onMounted(() => {
   getList()
+  startPoll()
+  document.addEventListener('visibilitychange', onVisibilityChange)
 })
 
-// keep-alive 组件再次激活时刷新一次列表，保证提交后切回“我的申请”就能看到最新数据
+onUnmounted(() => {
+  stopPoll()
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+})
+
+// keep-alive：离开页停轮询，回来立刻拉一次并恢复轮询
 onActivated(() => {
   getList()
+  startPoll()
+})
+
+onDeactivated(() => {
+  stopPoll()
 })
 
 function formatDurationHours(minutes) {
@@ -130,4 +212,13 @@ function formatDurationHours(minutes) {
   return Number.isFinite(hours) ? String(hours).replace(/\.0$/, '') : '-'
 }
 </script>
+
+<style scoped>
+.poll-hint {
+  margin-left: 12px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  vertical-align: middle;
+}
+</style>
 

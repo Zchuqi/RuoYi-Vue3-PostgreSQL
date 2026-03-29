@@ -53,6 +53,7 @@ import HeaderSearch from '@/components/HeaderSearch'
 import useAppStore from '@/store/modules/app'
 import useUserStore from '@/store/modules/user'
 import useSettingsStore from '@/store/modules/settings'
+import { removeToken } from '@/utils/auth'
 
 const appStore = useAppStore()
 const userStore = useUserStore()
@@ -81,9 +82,14 @@ function logout() {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
-    userStore.logOut().then(() => {
-      location.href = '/index';
-    })
+    const droneLogin =
+      import.meta.env.VITE_DRONE_LOGIN_URL || 'http://localhost:5178/login'
+    removeToken()
+    userStore.token = ''
+    userStore.roles = []
+    userStore.permissions = []
+    userStore.logOut().catch(() => {})
+    window.location.replace(droneLogin)
   }).catch(() => { });
 }
 

@@ -82,17 +82,24 @@ service.interceptors.response.use(res => {
       return res.data
     }
     if (code === 401) {
+      const currentPath = window.location.pathname
+      const isLoginPage = currentPath === '/login'
+      const requestUrl = String((res.config && res.config.url) || '')
+      const isSsoExchangeRequest = requestUrl.includes('/sso/exchange')
+      if (isLoginPage || isSsoExchangeRequest) {
+        return Promise.reject(new Error(msg))
+      }
       if (!isRelogin.show) {
         isRelogin.show = true;
         ElMessageBox.confirm('登录状态已过期，您可以继续留在该页面，或者重新登录', '系统提示', { confirmButtonText: '重新登录', cancelButtonText: '取消', type: 'warning' }).then(() => {
           isRelogin.show = false;
           useUserStore().logOut().then(() => {
-            location.href = '/index';
+            window.location.href = 'http://localhost:5178/login'
           })
-      }).catch(() => {
-        isRelogin.show = false;
-      });
-    }
+        }).catch(() => {
+          isRelogin.show = false;
+        })
+      }
       return Promise.reject('无效的会话，或者会话已过期，请重新登录。')
     } else if (code === 500) {
       ElMessage({ message: msg, type: 'error' })
@@ -110,14 +117,18 @@ service.interceptors.response.use(res => {
   error => {
     console.log('err' + error)
     let { message } = error;
-    if (message == "Network Error") {
-      message = "后端接口连接异常";
+    const status = error.response && error.response.status
+    if (message === "Network Error" || status === 502 || status === 503) {
+      message = "无法连接若依后端(127.0.0.1:8081)。请先启动 RuoYi 后端并保持运行，再刷新本页。"
     } else if (message.includes("timeout")) {
       message = "系统接口请求超时";
     } else if (message.includes("Request failed with status code")) {
-      message = "系统接口" + message.substr(message.length - 3) + "异常";
+      const code = message.substr(message.length - 3)
+      message = code === "500"
+        ? "若依接口返回 500，请查看后端日志；若刚启动请确认 Redis 与 PostgreSQL 已运行。"
+        : ("系统接口" + code + "异常");
     }
-    ElMessage({ message: message, type: 'error', duration: 5 * 1000 })
+    ElMessage({ message: message, type: 'error', duration: 8 * 1000 })
     return Promise.reject(error)
   }
 )

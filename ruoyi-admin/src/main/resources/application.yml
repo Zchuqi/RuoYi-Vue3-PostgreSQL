@@ -105,6 +105,10 @@ token:
   # 令牌有效期（默认30分钟）
   expireTime: 30
 
+# 无人机主系统 JWT 校验密钥（须与 backend/service-common JwtUtil.kt 中 JWT_SECRET_KEY 一致，Base64 解码后为 HMAC 密钥）
+cloudSso:
+  jwtSecret: onXtieks9Egot1leatherk1W613writem5e90toyH1ZmomentLXsunitijMxCCzanglesky
+
 # MyBatis配置
 mybatis:
   # 搜索指定包别名

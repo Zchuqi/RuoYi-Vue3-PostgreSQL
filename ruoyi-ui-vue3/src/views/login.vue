@@ -65,10 +65,12 @@
 </template>
 
 <script setup>
-import { getCodeImg } from "@/api/login";
+import { exchangeCloudToken, getCodeImg } from "@/api/login";
 import Cookies from "js-cookie";
 import { encrypt, decrypt } from "@/utils/jsencrypt";
 import useUserStore from '@/store/modules/user'
+import { removeToken, setToken } from "@/utils/auth";
+import { ElMessage } from "element-plus";
 
 const userStore = useUserStore()
 const route = useRoute();
@@ -76,8 +78,8 @@ const router = useRouter();
 const { proxy } = getCurrentInstance();
 
 const loginForm = ref({
-  username: "admin",
-  password: "admin123",
+  username: "",
+  password: "",
   rememberMe: false,
   code: "",
   uuid: ""
@@ -101,6 +103,56 @@ watch(route, (newRoute) => {
     redirect.value = newRoute.query && newRoute.query.redirect;
 }, { immediate: true });
 
+function pickQueryParam(val) {
+  if (val == null) {
+    return undefined;
+  }
+  return Array.isArray(val) ? val[0] : val;
+}
+
+/** 无人机已登录：URL 带 cloudToken 时自动兑换若依 token，无需再输账号密码 */
+async function handleCloudSsoLogin() {
+  const cloudToken = pickQueryParam(route.query.cloudToken);
+  if (!cloudToken) {
+    return;
+  }
+  loading.value = true;
+  try {
+    removeToken();
+    userStore.token = "";
+    const res = await exchangeCloudToken(cloudToken);
+    setToken(res.token);
+    userStore.token = res.token;
+    // 勿在跳转前 getInfo：须保持 roles 为空，路由守卫里才会 generateRoutes()
+    userStore.roles = [];
+    userStore.permissions = [];
+    userStore.id = "";
+    userStore.name = "";
+    userStore.avatar = "";
+    const query = route.query;
+    const otherQueryParams = Object.keys(query).reduce((acc, cur) => {
+      if (cur !== "redirect" && cur !== "cloudToken") {
+        acc[cur] = query[cur];
+      }
+      return acc;
+    }, {});
+    await router.push({ path: redirect.value || "/", query: otherQueryParams });
+    ElMessage.success("单点登录成功");
+  } catch (e) {
+    const query = route.query;
+    const otherQueryParams = Object.keys(query).reduce((acc, cur) => {
+      if (cur !== "redirect" && cur !== "cloudToken") {
+        acc[cur] = query[cur];
+      }
+      return acc;
+    }, {});
+    router.replace({ path: "/login", query: otherQueryParams });
+    ElMessage.error("单点登录失败，请手动登录");
+  } finally {
+    loading.value = false;
+  }
+}
+
 function handleLogin() {
   proxy.$refs.loginRef.validate(valid => {
     if (valid) {
@@ -120,7 +172,7 @@ function handleLogin() {
       userStore.login(loginForm.value).then(() => {
         const query = route.query;
         const otherQueryParams = Object.keys(query).reduce((acc, cur) => {
-          if (cur !== "redirect") {
+          if (cur !== "redirect" && cur !== "cloudToken") {
             acc[cur] = query[cur];
           }
           return acc;
@@ -160,6 +212,7 @@ function getCookie() {
 
 getCode();
 getCookie();
+handleCloudSsoLogin();
 </script>
 
 <style lang='scss' scoped>

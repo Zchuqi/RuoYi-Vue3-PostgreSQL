@@ -39,6 +39,18 @@ export function getInfo() {
   })
 }
 
+// 无人机主系统 JWT 兑换若依 token（SSO）
+export function exchangeCloudToken(cloudToken) {
+  return request({
+    url: '/sso/exchange',
+    headers: {
+      isToken: false
+    },
+    method: 'get',
+    params: { cloudToken }
+  })
+}
+
 // 退出方法
 export function logout() {
   return request({

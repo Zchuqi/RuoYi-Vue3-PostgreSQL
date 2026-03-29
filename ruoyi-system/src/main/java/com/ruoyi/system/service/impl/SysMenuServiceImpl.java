@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.UserConstants;
@@ -43,6 +44,10 @@ public class SysMenuServiceImpl implements ISysMenuService
 
     @Autowired
     private SysRoleMenuMapper roleMenuMapper;
+
+    /** 与 application.yml ruoyi.flightApproval.rolePilot 一致，逗号分隔，用于「拉全量菜单 + 前端裁剪」 */
+    @Value("${ruoyi.flightApproval.rolePilot:pilot}")
+    private String pilotRoleKeysConfig;
 
     /**
      * 根据用户查询系统菜单列表
@@ -137,36 +142,27 @@ public class SysMenuServiceImpl implements ISysMenuService
         }
         else
         {
-            // 项目经理（二级审批）需要展示系统管理下更多入口（不含菜单管理），
-            // 因此在菜单树上扩展到“全菜单”，由前端 hide 规则再隐藏不应显示的菜单项。
-            boolean forceAllForProjectManager = false;
+            // 项目经理、飞行员：与「按角色菜单授权」相比，飞行相关入口在库里常未配齐 sys_role_menu，
+            // 会导致侧栏完全没有「飞行管理」。改为拉取全量菜单树，由前端 permission.js 按角色裁剪（与经理一致）。
+            boolean forceAllMenusForFrontendFilter = false;
             List<SysRole> userRoles = roleMapper.selectRolePermissionByUserId(userId);
             if (userRoles != null && !userRoles.isEmpty())
             {
                 for (SysRole r : userRoles)
                 {
-                    if (r == null || StringUtils.isEmpty(r.getRoleKey()))
+                    if (r == null)
                     {
                         continue;
                     }
-                    String roleKey = r.getRoleKey();
-                    for (String key : roleKey.split(","))
+                    if (isProjectManagerRoleKey(r.getRoleKey()) || isPilotRoleForFullMenuTree(r))
                     {
-                        String k = key == null ? null : key.trim();
-                        if ("project_manager".equals(k) || "manager".equals(k))
-                        {
-                            forceAllForProjectManager = true;
-                            break;
-                        }
-                    }
-                    if (forceAllForProjectManager)
-                    {
+                        forceAllMenusForFrontendFilter = true;
                         break;
                     }
                 }
             }
 
-            if (forceAllForProjectManager)
+            if (forceAllMenusForFrontendFilter)
             {
                 menus = menuMapper.selectMenuTreeAll();
             }
@@ -495,6 +491,68 @@ public class SysMenuServiceImpl implements ISysMenuService
     public boolean isParentView(SysMenu menu)
     {
         return menu.getParentId().intValue() != 0 && UserConstants.TYPE_DIR.equals(menu.getMenuType());
+    }
+
+    private boolean isProjectManagerRoleKey(String roleKey)
+    {
+        if (StringUtils.isEmpty(roleKey))
+        {
+            return false;
+        }
+        for (String key : roleKey.split(","))
+        {
+            String k = key == null ? null : key.trim();
+            if ("project_manager".equals(k) || "manager".equals(k))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 飞行员：role_key 可能未维护；role_name 常为「飞行员」。与前端三级菜单裁剪配合需拉全量菜单树。
+     */
+    private boolean isPilotRoleForFullMenuTree(SysRole r)
+    {
+        if (r == null)
+        {
+            return false;
+        }
+        String roleName = r.getRoleName();
+        if (StringUtils.isNotEmpty(roleName) && roleName.contains("飞行员"))
+        {
+            return true;
+        }
+        String roleKey = r.getRoleKey();
+        if (StringUtils.isEmpty(roleKey))
+        {
+            return false;
+        }
+        Set<String> cfg = new HashSet<>();
+        if (StringUtils.isNotEmpty(pilotRoleKeysConfig))
+        {
+            for (String part : pilotRoleKeysConfig.split(","))
+            {
+                if (part != null && StringUtils.isNotEmpty(part.trim()))
+                {
+                    cfg.add(part.trim().toLowerCase());
+                }
+            }
+        }
+        for (String key : roleKey.split(","))
+        {
+            if (StringUtils.isEmpty(key))
+            {
+                continue;
+            }
+            String kl = key.trim().toLowerCase();
+            if (cfg.contains(kl) || "flyer".equals(kl) || kl.endsWith("_pilot") || kl.contains("pilot"))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

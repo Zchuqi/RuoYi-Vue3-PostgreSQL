@@ -37,6 +37,8 @@ router.beforeEach((to, from, next) => {
               }
             })
             next({ ...to, replace: true }) // hack方法 确保addRoutes已完成
+          }).catch(() => {
+            next({ path: '/login', replace: true })
           })
         }).catch(err => {
           useUserStore().logOut().then(() => {
