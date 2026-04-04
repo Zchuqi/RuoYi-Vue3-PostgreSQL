@@ -110,6 +110,29 @@ function pickQueryParam(val) {
   return Array.isArray(val) ? val[0] : val;
 }
 
+/** 主系统与若依不同源，跳转回主系统设备页须用主系统真实 origin（由主系统打开若依时通过 URL 传入） */
+function persistMainWorkspaceOriginFromQuery() {
+  const mo = pickQueryParam(route.query.mainOrigin);
+  if (!mo || !/^https?:\/\//i.test(mo)) {
+    return;
+  }
+  try {
+    const u = new URL(mo);
+    if (u.protocol !== "http:" && u.protocol !== "https:") {
+      return;
+    }
+    sessionStorage.setItem("MAIN_WORKSPACE_ORIGIN", mo);
+  } catch (_) {
+    /* ignore */
+  }
+}
+
+watch(
+  () => route.query.mainOrigin,
+  () => persistMainWorkspaceOriginFromQuery(),
+  { immediate: true }
+);
+
 /** 无人机已登录：URL 带 cloudToken 时自动兑换若依 token，无需再输账号密码 */
 async function handleCloudSsoLogin() {
   const cloudToken = pickQueryParam(route.query.cloudToken);
@@ -129,9 +152,10 @@ async function handleCloudSsoLogin() {
     userStore.id = "";
     userStore.name = "";
     userStore.avatar = "";
+    persistMainWorkspaceOriginFromQuery();
     const query = route.query;
     const otherQueryParams = Object.keys(query).reduce((acc, cur) => {
-      if (cur !== "redirect" && cur !== "cloudToken") {
+      if (cur !== "redirect" && cur !== "cloudToken" && cur !== "mainOrigin") {
         acc[cur] = query[cur];
       }
       return acc;
@@ -141,7 +165,7 @@ async function handleCloudSsoLogin() {
   } catch (e) {
     const query = route.query;
     const otherQueryParams = Object.keys(query).reduce((acc, cur) => {
-      if (cur !== "redirect" && cur !== "cloudToken") {
+      if (cur !== "redirect" && cur !== "cloudToken" && cur !== "mainOrigin") {
         acc[cur] = query[cur];
       }
       return acc;
@@ -170,9 +194,10 @@ function handleLogin() {
       }
       // 调用action的登录方法
       userStore.login(loginForm.value).then(() => {
+        persistMainWorkspaceOriginFromQuery();
         const query = route.query;
         const otherQueryParams = Object.keys(query).reduce((acc, cur) => {
-          if (cur !== "redirect" && cur !== "cloudToken") {
+          if (cur !== "redirect" && cur !== "cloudToken" && cur !== "mainOrigin") {
             acc[cur] = query[cur];
           }
           return acc;

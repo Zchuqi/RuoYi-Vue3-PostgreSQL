@@ -171,6 +171,35 @@ function resetQuery() {
   getList()
 }
 
+/** 主系统设备管理完整 URL（确认执行后直接整页跳转） */
+function resolveMainWorkspaceOrigin() {
+  try {
+    const fromSession =
+      typeof sessionStorage !== 'undefined' && sessionStorage.getItem('MAIN_WORKSPACE_ORIGIN')
+    if (fromSession) return fromSession
+  } catch (_) {
+    /* ignore */
+  }
+  const fromEnv = import.meta.env.VITE_MAIN_WORKSPACE_ORIGIN
+  if (fromEnv) return fromEnv
+  // 从主系统侧栏 location 进若依时，Referer 常为主系统 origin（与若依同机不同端口时 hostname 一致）
+  try {
+    const ref = document.referrer
+    if (ref) {
+      const u = new URL(ref)
+      if (
+        (u.protocol === 'http:' || u.protocol === 'https:') &&
+        u.hostname === window.location.hostname
+      ) {
+        return u.origin
+      }
+    }
+  } catch (_) {
+    /* ignore */
+  }
+  return 'http://localhost:5178'
+}
+
 function onExecute(row) {
   ElMessageBox.prompt('可选填写执行备注', '确认执行飞行任务', {
     confirmButtonText: '确定',
@@ -180,7 +209,8 @@ function onExecute(row) {
     .then(({ value }) => executeApplication(row.id, { approveComment: value || '' }))
     .then(() => {
       proxy.$modal.msgSuccess('已确认执行')
-      getList()
+      const mainOrigin = resolveMainWorkspaceOrigin()
+      window.location.replace(`${mainOrigin}/device?pilotUnlock=1`)
     })
     .catch(() => {})
 }

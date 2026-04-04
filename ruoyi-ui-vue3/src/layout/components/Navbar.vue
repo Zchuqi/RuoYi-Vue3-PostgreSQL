@@ -7,36 +7,14 @@
     <div class="right-menu">
       <template v-if="appStore.device !== 'mobile'">
         <header-search id="header-search" class="right-menu-item" />
-
-       
-
         <screenfull id="screenfull" class="right-menu-item hover-effect" />
-
         <el-tooltip content="布局大小" effect="dark" placement="bottom">
           <size-select id="size-select" class="right-menu-item hover-effect" />
         </el-tooltip>
       </template>
-      <div class="avatar-container">
-        <el-dropdown @command="handleCommand" class="right-menu-item hover-effect" trigger="click">
-          <div class="avatar-wrapper">
-            <img :src="userStore.avatar" class="user-avatar" />
-            <el-icon><caret-bottom /></el-icon>
-          </div>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <router-link to="/user/profile">
-                <el-dropdown-item>个人中心</el-dropdown-item>
-              </router-link>
-              <el-dropdown-item command="setLayout" v-if="settingsStore.showSettings">
-                <span>布局设置</span>
-              </el-dropdown-item>
-              <el-dropdown-item divided command="logout">
-                <span>退出登录</span>
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-      </div>
+      <button class="back-main-btn" type="button" @click="backToMainSystem">
+        返回主系统
+      </button>
     </div>
   </div>
 </template>
@@ -63,39 +41,15 @@ function toggleSideBar() {
   appStore.toggleSideBar()
 }
 
-function handleCommand(command) {
-  switch (command) {
-    case "setLayout":
-      setLayout();
-      break;
-    case "logout":
-      logout();
-      break;
-    default:
-      break;
-  }
-}
-
-function logout() {
-  ElMessageBox.confirm('确定注销并退出系统吗？', '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(() => {
-    const droneLogin =
-      import.meta.env.VITE_DRONE_LOGIN_URL || 'http://localhost:5178/login'
-    removeToken()
-    userStore.token = ''
-    userStore.roles = []
-    userStore.permissions = []
-    userStore.logOut().catch(() => {})
-    window.location.replace(droneLogin)
-  }).catch(() => { });
-}
-
-const emits = defineEmits(['setLayout'])
-function setLayout() {
-  emits('setLayout');
+function backToMainSystem() {
+  const droneLogin =
+    import.meta.env.VITE_DRONE_LOGIN_URL || 'http://localhost:5178/login'
+  removeToken()
+  userStore.token = ''
+  userStore.roles = []
+  userStore.permissions = []
+  userStore.logOut().catch(() => {})
+  window.location.replace(droneLogin)
 }
 </script>
 
@@ -161,29 +115,23 @@ function setLayout() {
         }
       }
     }
+    .back-main-btn {
+      margin: 8px 24px 8px 8px;
+      padding: 0 16px;
+      border: none;
+      border-radius: 4px;
+      background-color: #facc15;
+      color: #222;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      height: 34px;
+      align-self: center;
+      white-space: nowrap;
+    }
 
-    .avatar-container {
-      margin-right: 40px;
-
-      .avatar-wrapper {
-        margin-top: 5px;
-        position: relative;
-
-        .user-avatar {
-          cursor: pointer;
-          width: 40px;
-          height: 40px;
-          border-radius: 10px;
-        }
-
-        i {
-          cursor: pointer;
-          position: absolute;
-          right: -20px;
-          top: 25px;
-          font-size: 12px;
-        }
-      }
+    .back-main-btn:hover {
+      background-color: #eab308;
     }
   }
 }
