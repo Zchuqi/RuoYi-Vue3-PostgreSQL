@@ -1,6 +1,10 @@
 <template>
   <div class="login">
-    <el-form ref="loginRef" :model="loginForm" :rules="loginRules" class="login-form">
+    <div v-if="cloudSsoActive" class="login-form sso-loading">
+      <div class="title">后台管理系统</div>
+      <div class="hint">正在单点登录…</div>
+    </div>
+    <el-form v-else ref="loginRef" :model="loginForm" :rules="loginRules" class="login-form">
       <h3 class="title">后台管理系统</h3>
       <el-form-item prop="username">
         <el-input
@@ -76,6 +80,11 @@ const userStore = useUserStore()
 const route = useRoute();
 const router = useRouter();
 const { proxy } = getCurrentInstance();
+
+const cloudSsoActive = computed(() => {
+  const v = pickQueryParam(route.query.cloudToken)
+  return Boolean(v)
+})
 
 const loginForm = ref({
   username: "",
@@ -248,6 +257,23 @@ handleCloudSsoLogin();
   height: 100%;
   background-image: url("../assets/images/login-background.jpg");
   background-size: cover;
+}
+.sso-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+}
+.sso-loading .title {
+  font-size: 18px;
+  color: #707070;
+  font-weight: 600;
+}
+.sso-loading .hint {
+  font-size: 14px;
+  color: #909399;
 }
 .title {
   margin: 0px auto 30px auto;
