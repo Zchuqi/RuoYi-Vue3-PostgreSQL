@@ -61,7 +61,11 @@ public class SsoController
             Long ruoyiUserId = userAccountMappingMapper.selectRuoyiUserIdByCloudUserId(cloudUserId);
             if (ruoyiUserId == null)
             {
-                return AjaxResult.error("未建立账号映射，请在库中维护 user_account_mapping（可执行 sql/merge_sso_mapping.sql）");
+                log.warn("SSO 无账号映射: cloudUserId=[{}]（须在若依数据源库，常见库名 RuoYi，勿在无人机库 drone_exhibition 执行映射 SQL）", cloudUserId);
+                return AjaxResult.error(
+                    "未建立账号映射：主系统 JWT 内 userId=[" + cloudUserId + "]。"
+                        + "请在若依连接的数据库（application-druid.yml 的 jdbc url，一般为库 RuoYi）的表 user_account_mapping 中插入对应行；"
+                        + "可先执行 sql/merge_sso_mapping.sql 建表，再执行 sql/sso_map_binbat_as_ruoyi_admin.sql（若 id 非 1 请先在无人机库查 _user.id）。");
             }
 
             SysUser user = sysUserMapper.selectUserById(ruoyiUserId);
